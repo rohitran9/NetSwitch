@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NetSwitch</string>
+    <string name="widget_label">4G / 5G Switch</string>
+    <string name="tile_label">4G/5G</string>
+
+    <string name="sim_1">SIM 1</string>
+    <string name="sim_2">SIM 2</string>
+
+    <string name="mode_5g_auto">5G Auto</string>
+    <string name="mode_4g_auto">4G (No 5G)</string>
+    <string name="mode_5g_only">5G Only</string>
+    <string name="mode_4g_only">4G Only</string>
+
+    <string name="section_switch">One-Tap Switch</string>
+    <string name="section_shortcuts">Direct Shortcuts</string>
+
+    <string name="btn_radio_info">Radio Info (*#*#4636#*#*)</string>
+    <string name="btn_mobile_settings">Mobile Network Settings</string>
+    <string name="btn_grant_shizuku">Grant Shizuku Permission</string>
+    <string name="btn_check_shizuku">Start Shizuku for 1-Tap</string>
+
+    <string name="status_shizuku_ready">Shizuku active — one-tap enabled</string>
+    <string name="status_shizuku_permission_needed">Shizuku running — tap to grant permission</string>
+    <string name="status_shizuku_not_running">Shortcut mode (start Shizuku for 1-tap toggle)</string>
+    <string name="status_shortcuts_only_old_android">Android 12+ needed for 1-tap; shortcuts active</string>
+
+    <string name="msg_start_shizuku">Open Shizuku app and start the service first</string>
+    <string name="msg_shizuku_fallback">Opening Radio Info (Shizuku not active)</string>
+    <string name="msg_switched">Switched to %1$s (SIM %2$d)</string>
+
+    <string name="err_android_12_required">One-tap switch requires Android 12+</string>
+    <string name="err_shizuku_not_ready">Shizuku is not running or permission not granted</string>
+    <string name="err_open_settings">Could not open network settings on this device</string>
+</resources>
