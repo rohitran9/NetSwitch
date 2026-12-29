@@ -6,8 +6,7 @@
     <color name="text_primary">#111827</color>
     <color name="text_secondary">#6B7280</color>
     <color name="accent">#2563EB</color>
-    <color name="accent_soft">#DBEAFE</color>
     <color name="on_accent">#FFFFFF</color>
-    <color name="widget_bg">#F2FFFFFF</color>
-    <color name="divider">#E5E7EB</color>
+    <color name="mode_5g">#16A34A</color>
+    <color name="mode_4g">#DC2626</color>
 </resources>

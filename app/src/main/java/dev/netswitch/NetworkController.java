@@ -19,39 +19,35 @@ import java.util.regex.Pattern;
 import rikka.shizuku.Shizuku;
 
 /**
- * Core controller:
- * - Direct shortcuts (zero permissions, works on all Android 8+ phones)
- * - Optional one-tap 4G/5G switching via Shizuku on Android 12+ (API 31+)
+ * Clean one-tap 5G Preferred (green) / 4G Preferred (red) controller using Shizuku.
+ * No 4636 hidden menus, no force-only modes, zero background RAM.
  */
 public final class NetworkController {
 
     private static final String PREFS = "netswitch_prefs";
     private static final String KEY_SLOT = "sim_slot";
-    private static final String KEY_LAST_MODE = "last_mode";
+    private static final String KEY_IS_5G = "is_5g_preferred";
 
-    // Standard TelephonyManager.NETWORK_TYPE_* bit indices (type - 1)
-    private static final long BIT_LTE = 1L << 12;     // NETWORK_TYPE_LTE (13)
-    private static final long BIT_LTE_CA = 1L << 18;  // NETWORK_TYPE_LTE_CA (19)
-    private static final long BIT_NR = 1L << 19;      // NETWORK_TYPE_NR (20)
-
-    private static final long MASK_LTE_ONLY = BIT_LTE | BIT_LTE_CA;
-    private static final long MASK_NR_ONLY = BIT_NR;
-    // Fallback mask if current mask cannot be read: GSM/WCDMA/LTE/LTE_CA/NR common bits
-    private static final long MASK_DEFAULT_4G_AUTO = 0b01000001011000011111L;
+    // Standard TelephonyManager.NETWORK_TYPE_NR (20) bit index (type - 1 = 19)
+    private static final long BIT_NR = 1L << 19;
+    // Fallback mask if current mask cannot be read: GSM/WCDMA/LTE/LTE_CA common bits
+    private static final long MASK_DEFAULT_4G_PREFERRED = 0b01000001011000011111L;
 
     private static final Pattern BINARY_PATTERN = Pattern.compile("([01]{5,32})");
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     public enum Mode {
-        FIVE_G_AUTO("5G"),
-        FOUR_G_AUTO("4G"),
-        FIVE_G_ONLY("5G Only"),
-        FOUR_G_ONLY("4G Only");
+        FIVE_G_PREFERRED("5G", "5G Preferred", true),
+        FOUR_G_PREFERRED("4G", "4G Preferred", false);
 
+        public final String shortLabel;
         public final String label;
+        public final boolean is5g;
 
-        Mode(String label) {
+        Mode(String shortLabel, String label, boolean is5g) {
+            this.shortLabel = shortLabel;
             this.label = label;
+            this.is5g = is5g;
         }
     }
 
@@ -69,8 +65,12 @@ public final class NetworkController {
         prefs(context).edit().putInt(KEY_SLOT, slot == 1 ? 1 : 0).apply();
     }
 
-    public static String getLastModeLabel(Context context) {
-        return prefs(context).getString(KEY_LAST_MODE, "4G / 5G");
+    public static boolean is5gPreferred(Context context) {
+        return prefs(context).getBoolean(KEY_IS_5G, true);
+    }
+
+    public static Mode getCurrentMode(Context context) {
+        return is5gPreferred(context) ? Mode.FIVE_G_PREFERRED : Mode.FOUR_G_PREFERRED;
     }
 
     public static boolean isShizukuRunning() {
@@ -98,33 +98,6 @@ public final class NetworkController {
         } catch (Throwable ignored) {}
     }
 
-    /**
-     * Opens Android's hidden Radio Info (*#*#4636#*#*) screen where you can pick NR/LTE modes.
-     */
-    public static void openRadioInfo(Context context) {
-        ComponentName[] candidates = new ComponentName[]{
-                new ComponentName("com.android.phone", "com.android.phone.settings.RadioInfo"),
-                new ComponentName("com.android.settings", "com.android.settings.RadioInfo"),
-                new ComponentName("com.android.settings", "com.android.settings.TestingSettings")
-        };
-
-        for (ComponentName component : candidates) {
-            try {
-                Intent intent = new Intent(Intent.ACTION_MAIN);
-                intent.setComponent(component);
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(intent);
-                return;
-            } catch (Exception ignored) {}
-        }
-
-        // Graceful fallback if OEM disabled Radio Info activity
-        openMobileNetworkSettings(context);
-    }
-
-    /**
-     * Opens Mobile Network / SIM settings screen.
-     */
     public static void openMobileNetworkSettings(Context context) {
         String[] actions = new String[]{
                 Settings.ACTION_NETWORK_OPERATOR_SETTINGS,
@@ -145,26 +118,21 @@ public final class NetworkController {
     }
 
     /**
-     * Toggles between 5G Auto and 4G Auto via Shizuku.
-     * If Shizuku is not ready, opens Radio Info shortcut instead.
+     * Toggles between 5G Preferred (green) and 4G Preferred (red) with one tap.
      */
-    public static void toggle4g5g(Context context, Callback callback) {
+    public static void toggle(Context context, Callback callback) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !isShizukuGranted()) {
-            openRadioInfo(context);
+            openMobileNetworkSettings(context);
             if (callback != null) {
                 callback.onResult(false, context.getString(R.string.msg_shizuku_fallback));
             }
             return;
         }
 
-        String current = getLastModeLabel(context);
-        Mode target = current.startsWith("4G") ? Mode.FIVE_G_AUTO : Mode.FOUR_G_AUTO;
+        Mode target = is5gPreferred(context) ? Mode.FOUR_G_PREFERRED : Mode.FIVE_G_PREFERRED;
         applyMode(context, target, callback);
     }
 
-    /**
-     * Applies a specific 4G/5G network mode via Shizuku's ephemeral UserService.
-     */
     public static void applyMode(Context context, Mode mode, Callback callback) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             post(callback, false, context.getString(R.string.err_android_12_required));
@@ -208,7 +176,7 @@ public final class NetworkController {
                             msg = res;
                         } else {
                             ok = true;
-                            prefs(appCtx).edit().putString(KEY_LAST_MODE, mode.label).apply();
+                            prefs(appCtx).edit().putBoolean(KEY_IS_5G, mode.is5g).apply();
                             NetWidgetProvider.refreshAll(appCtx);
                             msg = appCtx.getString(R.string.msg_switched, mode.label, slot + 1);
                         }
@@ -225,7 +193,7 @@ public final class NetworkController {
 
             @Override
             public void onServiceDisconnected(ComponentName name) {
-                // No-op: service unbinds immediately after command finishes.
+                // No-op: exits immediately after command completes.
             }
         };
 
@@ -245,22 +213,18 @@ public final class NetworkController {
                 } catch (NumberFormatException ignored) {}
             }
         }
-        return MASK_DEFAULT_4G_AUTO | BIT_NR;
+        return MASK_DEFAULT_4G_PREFERRED | BIT_NR;
     }
 
     private static long computeMask(long current, Mode mode) {
-        switch (mode) {
-            case FIVE_G_AUTO:
-                return (current == 0 ? MASK_DEFAULT_4G_AUTO : current) | BIT_NR;
-            case FOUR_G_AUTO:
-                long withoutNr = (current == 0 ? MASK_DEFAULT_4G_AUTO : current) & ~BIT_NR;
-                return withoutNr == 0 ? MASK_DEFAULT_4G_AUTO : withoutNr;
-            case FIVE_G_ONLY:
-                return MASK_NR_ONLY;
-            case FOUR_G_ONLY:
-                return MASK_LTE_ONLY;
-            default:
-                return current | BIT_NR;
+        long safe = current == 0 ? MASK_DEFAULT_4G_PREFERRED : current;
+        if (mode.is5g) {
+            // Enable NR bit while keeping all carrier LTE/3G/2G auto bits
+            return safe | BIT_NR;
+        } else {
+            // Clear NR bit while keeping all carrier LTE/3G/2G auto bits (no force!)
+            long withoutNr = safe & ~BIT_NR;
+            return withoutNr == 0 ? MASK_DEFAULT_4G_PREFERRED : withoutNr;
         }
     }
 

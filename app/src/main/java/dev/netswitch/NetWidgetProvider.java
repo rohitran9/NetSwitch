@@ -10,14 +10,14 @@ import android.widget.RemoteViews;
 import android.widget.Toast;
 
 /**
- * Clean 2x1 Home Screen Widget:
- * - Left: One-tap 4G/5G toggle (via Shizuku, or opens Radio Info if Shizuku isn't active)
- * - Right: Direct Radio Info (*#*#4636#*#*) shortcut
+ * Clean single-pill Home Screen Widget:
+ * - GREEN when 5G Preferred is active
+ * - RED when 4G Preferred is active
+ * - One tap toggles 5G Preferred <-> 4G Preferred
  */
 public class NetWidgetProvider extends AppWidgetProvider {
 
     public static final String ACTION_TOGGLE = "dev.netswitch.ACTION_TOGGLE_NETWORK";
-    public static final String ACTION_RADIO_INFO = "dev.netswitch.ACTION_OPEN_RADIO_INFO";
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
@@ -29,16 +29,13 @@ public class NetWidgetProvider extends AppWidgetProvider {
     @Override
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
-        String action = intent.getAction();
-        if (ACTION_TOGGLE.equals(action)) {
-            NetworkController.toggle4g5g(context, (ok, msg) -> {
+        if (ACTION_TOGGLE.equals(intent.getAction())) {
+            NetworkController.toggle(context, (ok, msg) -> {
                 if (msg != null && !msg.isEmpty()) {
                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
                 }
                 refreshAll(context);
             });
-        } else if (ACTION_RADIO_INFO.equals(action)) {
-            NetworkController.openRadioInfo(context);
         }
     }
 
@@ -53,22 +50,17 @@ public class NetWidgetProvider extends AppWidgetProvider {
     private static void updateWidget(Context context, AppWidgetManager manager, int appWidgetId) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_netswitch);
 
-        String modeLabel = NetworkController.getLastModeLabel(context);
-        views.setTextViewText(R.id.widget_mode_text, modeLabel);
+        NetworkController.Mode mode = NetworkController.getCurrentMode(context);
+        views.setTextViewText(R.id.widget_mode_text, mode.shortLabel);
+        views.setInt(R.id.widget_root, "setBackgroundResource",
+                mode.is5g ? R.drawable.bg_widget_5g : R.drawable.bg_widget_4g);
 
         Intent toggleIntent = new Intent(context, NetWidgetProvider.class);
         toggleIntent.setAction(ACTION_TOGGLE);
         PendingIntent togglePending = PendingIntent.getBroadcast(
                 context, 0, toggleIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        views.setOnClickPendingIntent(R.id.widget_btn_toggle, togglePending);
-
-        Intent radioIntent = new Intent(context, NetWidgetProvider.class);
-        radioIntent.setAction(ACTION_RADIO_INFO);
-        PendingIntent radioPending = PendingIntent.getBroadcast(
-                context, 1, radioIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        views.setOnClickPendingIntent(R.id.widget_btn_radio, radioPending);
+        views.setOnClickPendingIntent(R.id.widget_root, togglePending);
 
         manager.updateAppWidget(appWidgetId, views);
     }

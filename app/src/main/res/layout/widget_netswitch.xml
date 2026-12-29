@@ -1,60 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_widget"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:padding="6dp">
+    android:background="@drawable/bg_widget_5g"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="8dp">
 
-    <!-- Left: One-tap 4G/5G Toggle -->
-    <LinearLayout
-        android:id="@+id/widget_btn_toggle"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:background="@drawable/bg_btn_accent"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="6dp">
-
-        <TextView
-            android:id="@+id/widget_mode_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="4G / 5G"
-            android:textColor="@color/on_accent"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="TAP"
-            android:textColor="#CCFFFFFF"
-            android:textSize="9sp" />
-    </LinearLayout>
-
-    <!-- Right: Direct Radio Info Shortcut -->
-    <LinearLayout
-        android:id="@+id/widget_btn_radio"
+    <TextView
+        android:id="@+id/widget_mode_text"
         android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:layout_marginStart="6dp"
-        android:background="@drawable/bg_btn_soft"
-        android:gravity="center"
-        android:minWidth="52dp"
-        android:orientation="vertical"
-        android:paddingHorizontal="10dp">
+        android:layout_height="wrap_content"
+        android:text="5G"
+        android:textColor="@color/on_accent"
+        android:textSize="20sp"
+        android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="4636"
-            android:textColor="@color/text_primary"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+    <TextView
+        android:id="@+id/widget_mode_sub"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/preferred_label"
+        android:textColor="#E6FFFFFF"
+        android:textSize="11sp" />
 
 </LinearLayout>

@@ -5,7 +5,8 @@ import android.service.quicksettings.TileService;
 import android.widget.Toast;
 
 /**
- * Quick Settings Tile in notification shade for instant 4G/5G switching.
+ * Quick Settings Tile in notification shade:
+ * Active = 5G Preferred, Inactive = 4G Preferred
  */
 public class NetTileService extends TileService {
 
@@ -17,25 +18,21 @@ public class NetTileService extends TileService {
     @Override
     public void onClick() {
         super.onClick();
-        if (NetworkController.isShizukuGranted()) {
-            NetworkController.toggle4g5g(this, (ok, msg) -> {
-                if (msg != null && !msg.isEmpty()) {
-                    Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_SHORT).show();
-                }
-                refreshTile();
-            });
-        } else {
-            NetworkController.openRadioInfo(this);
-        }
+        NetworkController.toggle(this, (ok, msg) -> {
+            if (msg != null && !msg.isEmpty()) {
+                Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_SHORT).show();
+            }
+            refreshTile();
+        });
     }
 
     private void refreshTile() {
         Tile tile = getQsTile();
         if (tile == null) return;
 
-        String label = NetworkController.getLastModeLabel(this);
-        tile.setLabel(label);
-        tile.setState(label.startsWith("5G") ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
+        NetworkController.Mode mode = NetworkController.getCurrentMode(this);
+        tile.setLabel(mode.label);
+        tile.setState(mode.is5g ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         tile.updateTile();
     }
 }

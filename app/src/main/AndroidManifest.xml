@@ -20,7 +20,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Home Screen Widget (2x1 minimal 4G/5G toggle + Radio Info shortcut) -->
+        <!-- Clean One-Tap 5G Preferred (Green) / 4G Preferred (Red) Widget -->
         <receiver
             android:name=".NetWidgetProvider"
             android:exported="true"
@@ -28,14 +28,13 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="dev.netswitch.ACTION_TOGGLE_NETWORK" />
-                <action android:name="dev.netswitch.ACTION_OPEN_RADIO_INFO" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/net_widget_info" />
         </receiver>
 
-        <!-- Quick Settings Tile (notification shade) -->
+        <!-- Quick Settings Tile in notification shade -->
         <service
             android:name=".NetTileService"
             android:exported="true"
